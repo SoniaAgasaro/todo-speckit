@@ -8,8 +8,9 @@ jobs:
   test:
     uses: ./.github/workflows/test.yml
 
-  deploy-frontend:
+    deploy-frontend:
     needs: test
+    if: ${{ vars.ENABLE_DEPLOYMENT == 'true' }}
     runs-on: ubuntu-latest
 
     defaults:
@@ -39,8 +40,9 @@ jobs:
           TARGET: ${{ secrets.FRONTEND_DEPLOY_TARGET }}
           ARGS: "-rltgoDzvO --delete"
 
-  deploy-backend:
+    deploy-backend:
     needs: test
+    if: ${{ vars.ENABLE_DEPLOYMENT == 'true' }}
     runs-on: ubuntu-latest
 
     env:

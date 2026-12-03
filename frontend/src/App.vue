@@ -1,9 +1,16 @@
 <script setup>
+import { computed } from "vue";
+import { useRoute } from "vue-router";
+import MenuBar from "./components/MenuBar.vue";
+
+const route = useRoute();
+const showMenu = computed(() => route.name !== "login" && route.name !== "register");
 </script>
 
 <template>
   <v-app>
-    <v-main>
+    <MenuBar v-if="showMenu" />
+    <v-main class="h-screen">
       <router-view />
     </v-main>
   </v-app>
