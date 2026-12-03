@@ -4,7 +4,9 @@ import { getAccessibleListOrNull, getAccessibleTodoOrNull } from "../authorizati
 
 const TITLE_REQUIRED = "Todo title is required.";
 const TITLE_TOO_LONG = "Todo title must be 255 characters or fewer.";
+const DUE_DATE_INVALID = "Due date must be a valid date in YYYY-MM-DD format.";
 const MAX_TITLE_LENGTH = 255;
+const DATE_ONLY_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 
 const todos = {};
 
@@ -40,12 +42,40 @@ function readPositiveId(value) {
   return id;
 }
 
+function isCalendarDate(value) {
+  if (typeof value !== "string" || !DATE_ONLY_REGEX.test(value)) {
+    return false;
+  }
+
+  const [year, month, day] = value.split("-").map(Number);
+  const parsed = new Date(Date.UTC(year, month - 1, day));
+
+  return (
+    parsed.getUTCFullYear() === year &&
+    parsed.getUTCMonth() === month - 1 &&
+    parsed.getUTCDate() === day
+  );
+}
+
+function readDueDate(value) {
+  if (value === null || value === "") {
+    return { dueDate: null };
+  }
+
+  if (!isCalendarDate(value)) {
+    return { error: DUE_DATE_INVALID };
+  }
+
+  return { dueDate: value };
+}
+
 function readUpdate(body) {
   const source = body && typeof body === "object" ? body : {};
   const hasTitle = Object.prototype.hasOwnProperty.call(source, "title");
   const hasCompleted = Object.prototype.hasOwnProperty.call(source, "completed");
+  const hasDueDate = Object.prototype.hasOwnProperty.call(source, "dueDate");
 
-  if (!hasTitle && !hasCompleted) {
+  if (!hasTitle && !hasCompleted && !hasDueDate) {
     return { error: TITLE_REQUIRED };
   }
 
@@ -67,6 +97,16 @@ function readUpdate(body) {
     }
 
     patch.completed = source.completed;
+  }
+
+  if (hasDueDate) {
+    const parsed = readDueDate(source.dueDate);
+
+    if (parsed.error) {
+      return parsed;
+    }
+
+    patch.dueDate = parsed.dueDate;
   }
 
   return { patch };
@@ -114,6 +154,18 @@ todos.create = async (req, res) => {
     return res.status(400).send({ message: parsed.error });
   }
 
+  let dueDate = null;
+
+  if (req.body && Object.prototype.hasOwnProperty.call(req.body, "dueDate")) {
+    const parsedDate = readDueDate(req.body.dueDate);
+
+    if (parsedDate.error) {
+      return res.status(400).send({ message: parsedDate.error });
+    }
+
+    dueDate = parsedDate.dueDate;
+  }
+
   try {
     const list = await getAccessibleListOrNull(req, listId);
 
@@ -124,6 +176,7 @@ todos.create = async (req, res) => {
     const todo = await db.todo.create({
       title: parsed.title,
       completed: false,
+      dueDate,
       listId: list.id,
       userId: req.user.id,
     });

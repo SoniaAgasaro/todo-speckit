@@ -33,3 +33,4 @@ They do **not** authorize new scope — implement only from `features/feature-*.
 | Lists, dashboard, and MenuBar sign-out | Feature 2 |
 | Todo items inside a list dialog | Feature 3 |
 | Profile menu and profile update | Feature 4 |
+| Todo due date | Feature 5 |

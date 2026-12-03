@@ -1,7 +1,7 @@
 # API Reference
 
 **Base path:** `/todo/`  
-**Status:** Features 1–4. Due dates are not implemented.  
+**Status:** Features 1–5.  
 **Authority for new work:** feature specs in `features/` — update this file in the same PR when routes or payloads change.
 
 **Auth:** Send `Authorization: Bearer <token>` on protected routes.  
@@ -15,6 +15,7 @@
 | List create, read, rename, delete | 2 |
 | Todo create, read, update, delete | 3 |
 | Profile read and update | 4 |
+| Todo due date | 5 |
 
 ---
 
@@ -123,20 +124,24 @@ All list routes use `authenticate`. Responses contain only lists owned by `req.u
 
 ## Todos (Feature 3)
 
-Todo routes use `authenticate`. The parent list must belong to the signed-in user. A todo read, update, or delete also matches `userId`. Another user's list or todo returns `404`, not `403`. `userId` and `listId` in a create body are ignored. New todos are stored with `completed: false`. Titles are trimmed. Results are ordered incomplete first, then by `createdAt` ascending. Deleting a list deletes its todos.
+Todo routes use `authenticate`. The parent list must belong to the signed-in user. A todo read, update, or delete also matches `userId`. Another user's list or todo returns `404`, not `403`. `userId` and `listId` in a create body are ignored. New todos are stored with `completed: false`. Titles are trimmed. Results are ordered incomplete first, then by `createdAt` ascending. Due dates do not change that order. Deleting a list deletes its todos.
+
+`dueDate` is optional. The API uses calendar dates only, `YYYY-MM-DD`. Omit it or send `null` or `""` on create to store `null`. On update, `null` or `""` clears the date and omitting `dueDate` leaves the stored date unchanged. Invalid values return `400` with `Due date must be a valid date in YYYY-MM-DD format.` Past, today, and future dates are all valid. The API does not decide whether a date is overdue.
 
 | Method | Path | Auth | Purpose |
 |--------|------|------|---------|
 | `GET` | `/todo/lists/:listId/todos` | Yes | Todos in an owned list |
 | `POST` | `/todo/lists/:listId/todos` | Yes | Add a todo to an owned list |
-| `PUT` | `/todo/todos/:id` | Yes | Change the title and/or `completed` |
+| `PUT` | `/todo/todos/:id` | Yes | Change the title, `completed`, and/or `dueDate` |
 | `DELETE` | `/todo/todos/:id` | Yes | Delete an owned todo |
 
 **Create body:**
 
 ```json
-{ "title": "Buy milk" }
+{ "title": "Buy milk", "dueDate": "2026-07-15" }
 ```
+
+`dueDate` may be omitted. Clear an existing date with `{ "dueDate": null }`.
 
 **Todo success** (`201` create · `200` update and fetch):
 
@@ -146,6 +151,7 @@ Todo routes use `authenticate`. The parent list must belong to the signed-in use
   "listId": 1,
   "title": "Buy milk",
   "completed": false,
+  "dueDate": "2026-07-15",
   "userId": 42,
   "createdAt": "2026-07-02T12:05:00.000Z",
   "updatedAt": "2026-07-02T12:05:00.000Z"
@@ -159,6 +165,7 @@ Todo routes use `authenticate`. The parent list must belong to the signed-in use
 | Missing, blank, or non-string title | 400 | `Todo title is required.` |
 | Title longer than 255 characters | 400 | `Todo title must be 255 characters or fewer.` |
 | `completed` is present and not a boolean | 400 | `Completed must be true or false.` |
+| `dueDate` is not a real `YYYY-MM-DD` date | 400 | `Due date must be a valid date in YYYY-MM-DD format.` |
 | `listId` is not a positive integer | 400 | `List id must be a number.` |
 | Todo id is not a positive integer | 400 | `Todo id must be a number.` |
 | Missing or unowned parent list | 404 | `List with id=<id> not found.` |

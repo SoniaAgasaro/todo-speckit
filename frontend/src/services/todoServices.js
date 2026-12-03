@@ -6,7 +6,13 @@ export default {
   },
 
   createTodo(listId, todo) {
-    return apiClient.post(`lists/${listId}/todos`, { title: todo.title });
+    const body = { title: todo.title };
+
+    if (Object.prototype.hasOwnProperty.call(todo, "dueDate")) {
+      body.dueDate = todo.dueDate;
+    }
+
+    return apiClient.post(`lists/${listId}/todos`, body);
   },
 
   updateTodo(todoId, todo) {
@@ -18,6 +24,10 @@ export default {
 
     if (Object.prototype.hasOwnProperty.call(todo, "completed")) {
       body.completed = todo.completed;
+    }
+
+    if (Object.prototype.hasOwnProperty.call(todo, "dueDate")) {
+      body.dueDate = todo.dueDate;
     }
 
     return apiClient.put(`todos/${todoId}`, body);

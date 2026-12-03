@@ -1,6 +1,6 @@
 # Behavior & Rules Reference
 
-**Status:** Feature 1 through Feature 4 rules.  
+**Status:** Feature 1 through Feature 5 rules.  
 These rules describe what the integrated code enforces now. They do not authorize new scope.
 
 ## Authentication
@@ -49,6 +49,13 @@ These rules describe what the integrated code enforces now. They do not authoriz
 | Deleting a list deletes its todos | `List hasMany Todo` with `onDelete: CASCADE` | Feature 3 **FR-008**, **US-3.6** |
 | Todo responses are ordered incomplete first, then oldest first | `order: [["completed", "ASC"], ["createdAt", "ASC"]]` | Feature 3 **FR-009** |
 | Each list row has an Items action that opens that list's items dialog. Add, edit, and delete use dialogs. Completed titles are struck through. The empty text is "No todos in this list yet." | `Dashboard.vue` | Feature 3 **FR-010** |
+| `dueDate` is optional on create and update. `null` means no due date | Todo controller | Feature 5 **FR-002** |
+| Dates are calendar-only: API `YYYY-MM-DD`, database `DATEONLY` | Todo model getter and controller | Feature 5 **FR-003** |
+| An invalid due date returns `400` `Due date must be a valid date in YYYY-MM-DD format.` and does not create or change the row | Todo controller | Feature 5 **FR-004** |
+| `PUT` with `dueDate: null` clears the date. Omitting `dueDate` leaves the stored date unchanged | Todo controller | Feature 5 **FR-005**, **FR-006** |
+| Due dates do not change sort order | Same incomplete-first, `createdAt` ascending order | Feature 5 **FR-007** |
+| An incomplete todo is overdue only when its due date is before today in the browser's local calendar. Today is not overdue. A completed todo is never overdue. The API returns the stored date | `isTodoOverdue` and the date text in `Dashboard.vue` | Feature 5 **FR-008** |
+| Add and edit dialogs include an optional date field. The row shows a formatted date when one is set. Clearing the field and saving removes it | `Dashboard.vue` | Feature 5 **US-5.1**, **US-5.3** |
 
 ## Profile
 

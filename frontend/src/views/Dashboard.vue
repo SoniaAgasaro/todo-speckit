@@ -1,5 +1,6 @@
 <script setup>
 import { onMounted, ref } from "vue";
+import { formatDueDate, isTodoOverdue, optionalDueDateRules, toDateInputValue } from "../config/validation.js";
 import listServices from "../services/listServices.js";
 import todoServices from "../services/todoServices.js";
 
@@ -28,7 +29,9 @@ const addItemDialog = ref(false);
 const editItemDialog = ref(false);
 const deleteItemDialog = ref(false);
 const addTitle = ref("");
+const addDueDate = ref("");
 const editTitle = ref("");
+const editDueDate = ref("");
 const editingTodo = ref(null);
 const deletingTodo = ref(null);
 const addItemForm = ref(null);
@@ -211,8 +214,20 @@ function closeItems() {
 
 function openAddItem() {
   addTitle.value = "";
+  addDueDate.value = "";
   todoDialogError.value = "";
   addItemDialog.value = true;
+}
+
+function dueDateChange(currentDueDate, inputValue) {
+  const next = inputValue || null;
+  const current = toDateInputValue(currentDueDate) || null;
+
+  if (next === current) {
+    return {};
+  }
+
+  return { dueDate: next };
 }
 
 async function createTodo() {
@@ -226,12 +241,17 @@ async function createTodo() {
   todoDialogError.value = "";
 
   try {
-    const response = await todoServices.createTodo(activeList.value.id, {
-      title: addTitle.value.trim(),
-    });
+    const payload = { title: addTitle.value.trim() };
+
+    if (addDueDate.value) {
+      payload.dueDate = addDueDate.value;
+    }
+
+    const response = await todoServices.createTodo(activeList.value.id, payload);
     todos.value = sortTodos([...todos.value, response.data]);
     addItemDialog.value = false;
     addTitle.value = "";
+    addDueDate.value = "";
   } catch (error) {
     todoDialogError.value = apiMessage(error, "Could not create the todo.");
   } finally {
@@ -242,6 +262,7 @@ async function createTodo() {
 function openEditTodo(todo) {
   editingTodo.value = todo;
   editTitle.value = todo.title;
+  editDueDate.value = toDateInputValue(todo.dueDate);
   todoDialogError.value = "";
   editItemDialog.value = true;
 }
@@ -259,6 +280,7 @@ async function saveTodo() {
   try {
     const response = await todoServices.updateTodo(editingTodo.value.id, {
       title: editTitle.value.trim(),
+      ...dueDateChange(editingTodo.value.dueDate, editDueDate.value),
     });
     todos.value = sortTodos(
       todos.value.map((todo) => (todo.id === editingTodo.value.id ? response.data : todo)),
@@ -476,8 +498,15 @@ onMounted(loadLists);
                   @update:model-value="(value) => setCompleted(todo, value === true)"
                 />
               </template>
-              <v-list-item-title :class="{ 'todo-complete': todo.completed }">
-                {{ todo.title }}
+              <v-list-item-title>
+                <span :class="{ 'todo-complete': todo.completed }">{{ todo.title }}</span>
+                <span
+                  v-if="todo.dueDate"
+                  class="ms-2"
+                  :class="{ 'text-error todo-overdue': isTodoOverdue(todo) }"
+                >
+                  {{ formatDueDate(toDateInputValue(todo.dueDate)) }}
+                </span>
               </v-list-item-title>
               <template #append>
                 <v-btn
@@ -516,6 +545,12 @@ onMounted(loadLists);
           <v-alert v-if="todoDialogError" type="error" class="mb-4">{{ todoDialogError }}</v-alert>
           <v-form ref="addItemForm" @submit.prevent="createTodo">
             <v-text-field v-model="addTitle" label="Todo title" :rules="titleRules" />
+            <v-text-field
+              v-model="addDueDate"
+              label="Due date"
+              type="date"
+              :rules="optionalDueDateRules"
+            />
           </v-form>
         </v-card-text>
         <v-card-actions>
@@ -541,6 +576,12 @@ onMounted(loadLists);
           <v-alert v-if="todoDialogError" type="error" class="mb-4">{{ todoDialogError }}</v-alert>
           <v-form ref="editItemForm" @submit.prevent="saveTodo">
             <v-text-field v-model="editTitle" label="Todo title" :rules="titleRules" />
+            <v-text-field
+              v-model="editDueDate"
+              label="Due date"
+              type="date"
+              :rules="optionalDueDateRules"
+            />
           </v-form>
         </v-card-text>
         <v-card-actions>

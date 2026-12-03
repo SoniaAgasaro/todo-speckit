@@ -1,6 +1,6 @@
 # Data Model Reference
 
-**Status:** Feature 1 schema (`users`, `sessions`), Feature 2 schema (`lists`), and Feature 3 schema (`todos`).  
+**Status:** Feature 1 schema (`users`, `sessions`), Feature 2 schema (`lists`), Feature 3 schema (`todos`), and Feature 5 column (`todos.dueDate`).  
 **Authority for new work:** feature specs in `features/` — update this file in the same PR when schema changes.  
 **Architecture:** [ADR-0003 — MySQL relational database](../../docs/adr/0003-mysql-relational-database.md)
 
@@ -11,6 +11,7 @@
 | `users`, `sessions` | Feature 1 |
 | `lists` | Feature 2 |
 | `todos` | Feature 3 |
+| `todos.dueDate` | Feature 5 |
 
 ---
 
@@ -66,11 +67,12 @@ Ownership does not change after create.
 | `listId` | INTEGER FK | Required → `lists.id`; cascade delete when the list is deleted |
 | `title` | STRING(255) | Required; trimmed; max 255 characters |
 | `completed` | BOOLEAN | Required; default `false` |
+| `dueDate` | DATEONLY | Nullable; optional calendar date `YYYY-MM-DD`; existing rows stay `null` |
 | `userId` | INTEGER FK | Required → `users.id`; set from `req.user.id` on create; cascade delete |
 | `createdAt` | DATE | Sequelize timestamps |
 | `updatedAt` | DATE | Sequelize timestamps |
 
-`listId` and `userId` do not change after create. Due dates are not part of this schema.
+`listId` and `userId` do not change after create. `dueDate` may be set, changed, or cleared. A missing due date is `null`.
 
 ## Associations
 
