@@ -10,6 +10,7 @@ export const syncTestDatabase = async () => {
 };
 
 export const resetAuthTables = async () => {
+  await db.todo.destroy({ where: {} });
   await db.list.destroy({ where: {} });
   await db.session.destroy({ where: {} });
   await db.user.destroy({ where: {} });

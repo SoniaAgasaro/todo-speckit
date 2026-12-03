@@ -1,6 +1,6 @@
 # Behavior & Rules Reference
 
-**Status:** Feature 1 and Feature 2 rules.  
+**Status:** Feature 1, Feature 2, and Feature 3 rules.  
 These rules describe what the integrated code enforces now. They do not authorize new scope.
 
 ## Authentication
@@ -33,4 +33,19 @@ These rules describe what the integrated code enforces now. They do not authoriz
 | Names are trimmed. A blank name returns `400` `List name is required.` | List controller and dashboard form rules | Feature 2 **FR-005**, **US-2.1** |
 | A name longer than 100 characters returns `400` `List name must be 100 characters or fewer.` | List controller | Feature 2 **US-2.1** |
 | List responses are ordered alphabetically by name | `order: [["name", "ASC"]]` | Feature 2 **FR-006** |
-| The dashboard is one lists view: My Lists, + New List, row edit and delete dialogs, empty, loading, and error states. There is no sidebar and no todo-item UI | `Dashboard.vue` | Feature 2 **FR-007** |
+| The dashboard is one lists view: My Lists, + New List, row edit and delete dialogs, empty, loading, and error states. There is no sidebar | `Dashboard.vue` | Feature 2 **FR-007** |
+
+## Todos
+
+| Rule | Enforcement | Provenance |
+|------|-------------|------------|
+| Every todo route requires a valid session | `authenticate` on todo routes | Feature 3 **FR-001** |
+| A todo belongs to one list and one user for its lifetime | Create sets both ids from the server; updates cannot change them | Feature 3 **FR-002**, **FR-005** |
+| Reads, updates, and deletes include `userId: req.user.id` | `getAccessibleTodoOrNull` and list todo queries | Feature 3 **FR-003** |
+| Creating a todo requires the parent list to be owned by the caller | `getAccessibleListOrNull` before create | Feature 3 **FR-004** |
+| Titles are trimmed. A blank title returns `400` `Todo title is required.` | Todo controller and dashboard form rules | Feature 3 **FR-006**, **US-3.1** |
+| A title longer than 255 characters returns `400` `Todo title must be 255 characters or fewer.` | Todo controller | Feature 3 edge cases |
+| New todos start incomplete | `completed: false` on create | Feature 3 **FR-007** |
+| Deleting a list deletes its todos | `List hasMany Todo` with `onDelete: CASCADE` | Feature 3 **FR-008**, **US-3.6** |
+| Todo responses are ordered incomplete first, then oldest first | `order: [["completed", "ASC"], ["createdAt", "ASC"]]` | Feature 3 **FR-009** |
+| Each list row has an Items action that opens that list's items dialog. Add, edit, and delete use dialogs. Completed titles are struck through. The empty text is "No todos in this list yet." | `Dashboard.vue` | Feature 3 **FR-010** |

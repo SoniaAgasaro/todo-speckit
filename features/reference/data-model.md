@@ -1,6 +1,6 @@
 # Data Model Reference
 
-**Status:** Feature 1 schema (`users`, `sessions`) and Feature 2 schema (`lists`).  
+**Status:** Feature 1 schema (`users`, `sessions`), Feature 2 schema (`lists`), and Feature 3 schema (`todos`).  
 **Authority for new work:** feature specs in `features/` — update this file in the same PR when schema changes.  
 **Architecture:** [ADR-0003 — MySQL relational database](../../docs/adr/0003-mysql-relational-database.md)
 
@@ -10,6 +10,7 @@
 |----------------|------------|
 | `users`, `sessions` | Feature 1 |
 | `lists` | Feature 2 |
+| `todos` | Feature 3 |
 
 ---
 
@@ -53,7 +54,21 @@
 | `createdAt` | DATE | Sequelize timestamps |
 | `updatedAt` | DATE | Sequelize timestamps |
 
-Ownership does not change after create. Todo items are not part of this schema.
+Ownership does not change after create.
+
+## `todos`
+
+| Column | Type | Rules |
+|--------|------|-------|
+| `id` | INTEGER PK | Auto-increment |
+| `listId` | INTEGER FK | Required → `lists.id`; cascade delete when the list is deleted |
+| `title` | STRING(255) | Required; trimmed; max 255 characters |
+| `completed` | BOOLEAN | Required; default `false` |
+| `userId` | INTEGER FK | Required → `users.id`; set from `req.user.id` on create; cascade delete |
+| `createdAt` | DATE | Sequelize timestamps |
+| `updatedAt` | DATE | Sequelize timestamps |
+
+`listId` and `userId` do not change after create. Due dates are not part of this schema.
 
 ## Associations
 
@@ -61,3 +76,7 @@ Ownership does not change after create. Todo items are not part of this schema.
 - Session belongs to User.
 - User has many Lists.
 - List belongs to User.
+- User has many Todos.
+- Todo belongs to User.
+- List has many Todos, deleted with the list.
+- Todo belongs to List.

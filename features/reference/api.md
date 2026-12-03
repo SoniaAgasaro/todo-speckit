@@ -1,7 +1,7 @@
 # API Reference
 
 **Base path:** `/todo/`  
-**Status:** Feature 1 authentication and Feature 2 list management. Todo items are not implemented.  
+**Status:** Feature 1 authentication, Feature 2 list management, and Feature 3 todo items. Profile editing and due dates are not implemented.  
 **Authority for new work:** feature specs in `features/` — update this file in the same PR when routes or payloads change.
 
 **Auth:** Send `Authorization: Bearer <token>` on protected routes.  
@@ -13,6 +13,7 @@
 |------|---------|
 | Register, login, logout | 1 |
 | List create, read, rename, delete | 2 |
+| Todo create, read, update, delete | 3 |
 
 ---
 
@@ -107,7 +108,7 @@ All list routes use `authenticate`. Responses contain only lists owned by `req.u
 }
 ```
 
-`GET /todo/lists` returns an array of those objects. `DELETE` success is `200` with `{ "message": "List deleted." }`.
+`GET /todo/lists` returns an array of those objects. `DELETE` success is `200` with `{ "message": "List deleted." }`. Deleting a list also deletes its todos.
 
 | Case | Status | Message |
 |------|--------|---------|
@@ -115,4 +116,50 @@ All list routes use `authenticate`. Responses contain only lists owned by `req.u
 | Name longer than 100 characters | 400 | `List name must be 100 characters or fewer.` |
 | `listId` is not a positive integer | 400 | `List id must be a number.` |
 | Missing or unowned list | 404 | `List with id=<id> not found.` |
+| Missing, expired, or cleared token | 401 | `Unauthorized!` |
+
+---
+
+## Todos (Feature 3)
+
+Todo routes use `authenticate`. The parent list must belong to the signed-in user. A todo read, update, or delete also matches `userId`. Another user's list or todo returns `404`, not `403`. `userId` and `listId` in a create body are ignored. New todos are stored with `completed: false`. Titles are trimmed. Results are ordered incomplete first, then by `createdAt` ascending. Deleting a list deletes its todos.
+
+| Method | Path | Auth | Purpose |
+|--------|------|------|---------|
+| `GET` | `/todo/lists/:listId/todos` | Yes | Todos in an owned list |
+| `POST` | `/todo/lists/:listId/todos` | Yes | Add a todo to an owned list |
+| `PUT` | `/todo/todos/:id` | Yes | Change the title and/or `completed` |
+| `DELETE` | `/todo/todos/:id` | Yes | Delete an owned todo |
+
+**Create body:**
+
+```json
+{ "title": "Buy milk" }
+```
+
+**Todo success** (`201` create · `200` update and fetch):
+
+```json
+{
+  "id": 10,
+  "listId": 1,
+  "title": "Buy milk",
+  "completed": false,
+  "userId": 42,
+  "createdAt": "2026-07-02T12:05:00.000Z",
+  "updatedAt": "2026-07-02T12:05:00.000Z"
+}
+```
+
+`GET` returns an array of those objects. `DELETE` success is `200` with `{ "message": "Todo deleted." }`.
+
+| Case | Status | Message |
+|------|--------|---------|
+| Missing, blank, or non-string title | 400 | `Todo title is required.` |
+| Title longer than 255 characters | 400 | `Todo title must be 255 characters or fewer.` |
+| `completed` is present and not a boolean | 400 | `Completed must be true or false.` |
+| `listId` is not a positive integer | 400 | `List id must be a number.` |
+| Todo id is not a positive integer | 400 | `Todo id must be a number.` |
+| Missing or unowned parent list | 404 | `List with id=<id> not found.` |
+| Missing or unowned todo | 404 | `Todo with id=<id> not found.` |
 | Missing, expired, or cleared token | 401 | `Unauthorized!` |

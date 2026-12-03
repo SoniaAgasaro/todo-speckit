@@ -31,3 +31,4 @@ They do **not** authorize new scope — implement only from `features/feature-*.
 |------|------------|
 | Auth, sessions, login/register | Feature 1 |
 | Lists, dashboard, and MenuBar sign-out | Feature 2 |
+| Todo items inside a list dialog | Feature 3 |
