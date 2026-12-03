@@ -1,6 +1,6 @@
 # Data Model Reference
 
-**Status:** Feature 1 schema (`users`, `sessions`).  
+**Status:** Feature 1 schema (`users`, `sessions`) and Feature 2 schema (`lists`).  
 **Authority for new work:** feature specs in `features/` — update this file in the same PR when schema changes.  
 **Architecture:** [ADR-0003 — MySQL relational database](../../docs/adr/0003-mysql-relational-database.md)
 
@@ -9,6 +9,7 @@
 | Table / column | Introduced |
 |----------------|------------|
 | `users`, `sessions` | Feature 1 |
+| `lists` | Feature 2 |
 
 ---
 
@@ -42,9 +43,21 @@
 | `createdAt` | DATE | Sequelize timestamps |
 | `updatedAt` | DATE | Sequelize timestamps |
 
+## `lists`
+
+| Column | Type | Rules |
+|--------|------|-------|
+| `id` | INTEGER PK | Auto-increment |
+| `name` | STRING(100) | Required; trimmed; max 100 characters |
+| `userId` | INTEGER FK | Required → `users.id`; set from `req.user.id` on create; cascade delete |
+| `createdAt` | DATE | Sequelize timestamps |
+| `updatedAt` | DATE | Sequelize timestamps |
+
+Ownership does not change after create. Todo items are not part of this schema.
+
 ## Associations
 
 - User has many Sessions.
 - Session belongs to User.
-
-Lists and todos are not part of this schema. They arrive with Features 2 and 3.
+- User has many Lists.
+- List belongs to User.

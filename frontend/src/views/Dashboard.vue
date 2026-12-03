@@ -1,0 +1,264 @@
+<script setup>
+import { onMounted, ref } from "vue";
+import listServices from "../services/listServices.js";
+
+const lists = ref([]);
+const loading = ref(false);
+const loadError = ref("");
+const dialogError = ref("");
+const saving = ref(false);
+const addDialog = ref(false);
+const editDialog = ref(false);
+const deleteDialog = ref(false);
+const addName = ref("");
+const editName = ref("");
+const editing = ref(null);
+const deleting = ref(null);
+const addForm = ref(null);
+const editForm = ref(null);
+
+const nameRules = [(value) => !!String(value ?? "").trim() || "List name is required."];
+
+function sortLists(rows) {
+  return [...rows].sort((left, right) =>
+    left.name.localeCompare(right.name, undefined, { sensitivity: "base" }),
+  );
+}
+
+function apiMessage(error, fallback) {
+  return error.response?.data?.message || fallback;
+}
+
+async function loadLists() {
+  loading.value = true;
+  loadError.value = "";
+
+  try {
+    const response = await listServices.getLists();
+    lists.value = sortLists(response.data);
+  } catch (error) {
+    loadError.value = apiMessage(error, "Could not load lists.");
+  } finally {
+    loading.value = false;
+  }
+}
+
+function openAdd() {
+  addName.value = "";
+  dialogError.value = "";
+  addDialog.value = true;
+}
+
+async function createList() {
+  const result = await addForm.value?.validate();
+
+  if (!result?.valid) {
+    return;
+  }
+
+  saving.value = true;
+  dialogError.value = "";
+
+  try {
+    const response = await listServices.createList({ name: addName.value.trim() });
+    lists.value = sortLists([...lists.value, response.data]);
+    addDialog.value = false;
+    addName.value = "";
+  } catch (error) {
+    dialogError.value = apiMessage(error, "Could not create the list.");
+  } finally {
+    saving.value = false;
+  }
+}
+
+function openEdit(list) {
+  editing.value = list;
+  editName.value = list.name;
+  dialogError.value = "";
+  editDialog.value = true;
+}
+
+async function saveList() {
+  const result = await editForm.value?.validate();
+
+  if (!result?.valid || !editing.value) {
+    return;
+  }
+
+  saving.value = true;
+  dialogError.value = "";
+
+  try {
+    const response = await listServices.updateList(editing.value.id, {
+      name: editName.value.trim(),
+    });
+    lists.value = sortLists(
+      lists.value.map((list) => (list.id === editing.value.id ? response.data : list)),
+    );
+    editDialog.value = false;
+    editing.value = null;
+  } catch (error) {
+    dialogError.value = apiMessage(error, "Could not rename the list.");
+  } finally {
+    saving.value = false;
+  }
+}
+
+function openDelete(list) {
+  deleting.value = list;
+  dialogError.value = "";
+  deleteDialog.value = true;
+}
+
+async function confirmDelete() {
+  if (!deleting.value) {
+    return;
+  }
+
+  saving.value = true;
+  dialogError.value = "";
+
+  try {
+    await listServices.deleteList(deleting.value.id);
+    lists.value = lists.value.filter((list) => list.id !== deleting.value.id);
+    deleteDialog.value = false;
+    deleting.value = null;
+  } catch (error) {
+    dialogError.value = apiMessage(error, "Could not delete the list.");
+  } finally {
+    saving.value = false;
+  }
+}
+
+onMounted(loadLists);
+</script>
+
+<template>
+  <v-container class="py-8">
+    <v-row>
+      <v-col cols="12" md="8" offset-md="2">
+        <v-card rounded="lg">
+          <v-card-item>
+            <v-card-title>
+              <h1 class="text-h5">My Lists</h1>
+            </v-card-title>
+            <template #append>
+              <v-btn
+                color="primary"
+                variant="elevated"
+                class="oc-cta"
+                @click="openAdd"
+              >
+                + New List
+              </v-btn>
+            </template>
+          </v-card-item>
+          <v-card-text>
+            <v-alert v-if="loadError" type="error" class="mb-4">{{ loadError }}</v-alert>
+            <v-progress-linear v-if="loading" indeterminate color="primary" class="mb-4" />
+            <p v-else-if="!loadError && lists.length === 0">
+              No lists yet. Create your first list.
+            </p>
+            <v-list v-else-if="!loading" lines="one">
+              <v-list-item v-for="list in lists" :key="list.id" :title="list.name">
+                <template #append>
+                  <v-btn
+                    icon
+                    size="small"
+                    variant="text"
+                    aria-label="Edit list"
+                    @click="openEdit(list)"
+                  >
+                    <v-icon icon="mdi-pencil" />
+                  </v-btn>
+                  <v-btn
+                    icon
+                    size="small"
+                    variant="text"
+                    aria-label="Delete list"
+                    @click="openDelete(list)"
+                  >
+                    <v-icon icon="mdi-delete" />
+                  </v-btn>
+                </template>
+              </v-list-item>
+            </v-list>
+          </v-card-text>
+        </v-card>
+      </v-col>
+    </v-row>
+
+    <v-dialog v-model="addDialog" max-width="480">
+      <v-card rounded="lg">
+        <v-card-title>New list</v-card-title>
+        <v-card-text>
+          <v-alert v-if="dialogError" type="error" class="mb-4">{{ dialogError }}</v-alert>
+          <v-form ref="addForm" @submit.prevent="createList">
+            <v-text-field v-model="addName" label="List name" :rules="nameRules" />
+          </v-form>
+        </v-card-text>
+        <v-card-actions>
+          <v-spacer />
+          <v-btn color="secondary" variant="text" @click="addDialog = false">Cancel</v-btn>
+          <v-btn
+            color="primary"
+            variant="elevated"
+            class="oc-cta"
+            :loading="saving"
+            @click="createList"
+          >
+            Create
+          </v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
+    <v-dialog v-model="editDialog" max-width="480">
+      <v-card rounded="lg">
+        <v-card-title>Rename list</v-card-title>
+        <v-card-text>
+          <v-alert v-if="dialogError" type="error" class="mb-4">{{ dialogError }}</v-alert>
+          <v-form ref="editForm" @submit.prevent="saveList">
+            <v-text-field v-model="editName" label="List name" :rules="nameRules" />
+          </v-form>
+        </v-card-text>
+        <v-card-actions>
+          <v-spacer />
+          <v-btn color="secondary" variant="text" @click="editDialog = false">Cancel</v-btn>
+          <v-btn
+            color="primary"
+            variant="elevated"
+            class="oc-cta"
+            :loading="saving"
+            @click="saveList"
+          >
+            Save
+          </v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
+    <v-dialog v-model="deleteDialog" max-width="480">
+      <v-card rounded="lg">
+        <v-card-title>Delete list</v-card-title>
+        <v-card-text>
+          <v-alert v-if="dialogError" type="error" class="mb-4">{{ dialogError }}</v-alert>
+          <p>Delete "{{ deleting?.name }}"?</p>
+        </v-card-text>
+        <v-card-actions>
+          <v-spacer />
+          <v-btn color="secondary" variant="text" @click="deleteDialog = false">Cancel</v-btn>
+          <v-btn
+            color="primary"
+            variant="elevated"
+            class="oc-cta"
+            :loading="saving"
+            @click="confirmDelete"
+          >
+            Delete
+          </v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+  </v-container>
+</template>

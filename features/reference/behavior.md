@@ -1,6 +1,6 @@
 # Behavior & Rules Reference
 
-**Status:** Feature 1 rules.  
+**Status:** Feature 1 and Feature 2 rules.  
 These rules describe what the integrated code enforces now. They do not authorize new scope.
 
 ## Authentication
@@ -18,8 +18,19 @@ These rules describe what the integrated code enforces now. They do not authoriz
 | Email must match `/^[^\s@]+@[^\s@]+\.[^\s@]+$/`; invalid format message is "Enter a valid email address." | `emailRules` and the register controller | Feature 1 **FR-009** |
 | Usernames are trimmed and stored lowercase | User `beforeValidate` | Feature 1 data model |
 | Wrong username and wrong password return the same `401` message: "Invalid username or password." | Login controller | Feature 1 edge cases |
-| Logout clears the session token to an empty string and removes `localStorage` key `user` | Logout controller and Home view | Feature 1 **US-1.4** |
-| Login and register are public. Home redirects to login when no session is stored. A stored session redirects login and register to home | `router.beforeEach` | Feature 1 **US-1.3**, **US-1.5** |
-| Feature 1 has no `MenuBar`. Home shows the user's first name and a Sign out button | Home, Login, Register views | Feature 1 screen requirements |
+| Logout clears the session token to an empty string and removes `localStorage` key `user` | Logout controller and MenuBar | Feature 1 **US-1.4** |
+| Login and register are public. The dashboard route `home` redirects to login when no session is stored. A stored session redirects login and register to home | `router.beforeEach` | Feature 1 **US-1.3**, **US-1.5**; Feature 2 **US-2.5** |
+| `MenuBar` shows the signed-in user's name and Sign out. It is hidden on login and register | `App.vue`, `MenuBar.vue` | Feature 2 screen requirements |
 
-`GET /todo/lists` requires a valid session and returns an empty array. List ownership is enforced when Feature 2 adds list records.
+## Lists
+
+| Rule | Enforcement | Provenance |
+|------|-------------|------------|
+| Every list route requires a valid session | `authenticate` on list routes | Feature 2 **FR-001** |
+| A list belongs to one user and that owner never changes | `userId` is set only from `req.user.id` on create | Feature 2 **FR-002**, **FR-004** |
+| Reads, renames, and deletes include `userId: req.user.id` | `getAccessibleListOrNull` and `findAll` | Feature 2 **FR-003** |
+| Another user's list returns `404` with `List with id=<id> not found.` | List controller | Feature 2 **US-2.5** |
+| Names are trimmed. A blank name returns `400` `List name is required.` | List controller and dashboard form rules | Feature 2 **FR-005**, **US-2.1** |
+| A name longer than 100 characters returns `400` `List name must be 100 characters or fewer.` | List controller | Feature 2 **US-2.1** |
+| List responses are ordered alphabetically by name | `order: [["name", "ASC"]]` | Feature 2 **FR-006** |
+| The dashboard is one lists view: My Lists, + New List, row edit and delete dialogs, empty, loading, and error states. There is no sidebar and no todo-item UI | `Dashboard.vue` | Feature 2 **FR-007** |

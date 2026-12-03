@@ -1,7 +1,7 @@
 # API Reference
 
 **Base path:** `/todo/`  
-**Status:** Feature 1 authentication. List and todo records are not implemented.  
+**Status:** Feature 1 authentication and Feature 2 list management. Todo items are not implemented.  
 **Authority for new work:** feature specs in `features/` — update this file in the same PR when routes or payloads change.
 
 **Auth:** Send `Authorization: Bearer <token>` on protected routes.  
@@ -12,7 +12,7 @@
 | Area | Feature |
 |------|---------|
 | Register, login, logout | 1 |
-| Authenticated `GET /todo/lists` session check (empty until Feature 2) | 1 |
+| List create, read, rename, delete | 2 |
 
 ---
 
@@ -23,7 +23,6 @@
 | `POST` | `/todo/register` | No | Create account and session |
 | `POST` | `/todo/login` | No | Sign in; reuse a non-expired session when one exists |
 | `POST` | `/todo/logout` | Yes | Clear the current session token |
-| `GET` | `/todo/lists` | Yes | Feature 1 session check from US-1.3. Returns `[]` until Feature 2 stores lists |
 | `GET` | `/todo/health` | No | Scaffold health check. Returns `{ "status": "ok" }` |
 
 **Register body:**
@@ -76,3 +75,44 @@ The password hash is never included.
 | Missing, expired, or cleared token | 401 | `Unauthorized!` |
 
 `POST /todo/logout` success is `200` with `{ "message": "Signed out." }`. The session row remains and its `token` is set to an empty string.
+
+---
+
+## Lists (Feature 2)
+
+All list routes use `authenticate`. Responses contain only lists owned by `req.user.id`. A list owned by someone else returns `404`, not `403`. `userId` in a request body is ignored. Names are trimmed. Results are ordered by name ascending.
+
+| Method | Path | Auth | Purpose |
+|--------|------|------|---------|
+| `GET` | `/todo/lists` | Yes | Lists owned by the signed-in user |
+| `POST` | `/todo/lists` | Yes | Create a list for the signed-in user |
+| `PUT` | `/todo/lists/:listId` | Yes | Rename a list owned by the signed-in user |
+| `DELETE` | `/todo/lists/:listId` | Yes | Delete a list owned by the signed-in user |
+
+**Create / rename body:**
+
+```json
+{ "name": "Groceries" }
+```
+
+**List success** (`201` create · `200` rename and fetch):
+
+```json
+{
+  "id": 1,
+  "name": "Groceries",
+  "userId": 42,
+  "createdAt": "2026-07-02T12:00:00.000Z",
+  "updatedAt": "2026-07-02T12:00:00.000Z"
+}
+```
+
+`GET /todo/lists` returns an array of those objects. `DELETE` success is `200` with `{ "message": "List deleted." }`.
+
+| Case | Status | Message |
+|------|--------|---------|
+| Missing, blank, or non-string name | 400 | `List name is required.` |
+| Name longer than 100 characters | 400 | `List name must be 100 characters or fewer.` |
+| `listId` is not a positive integer | 400 | `List id must be a number.` |
+| Missing or unowned list | 404 | `List with id=<id> not found.` |
+| Missing, expired, or cleared token | 401 | `Unauthorized!` |

@@ -29,4 +29,5 @@ They do **not** authorize new scope — implement only from `features/feature-*.
 
 | Area | Introduced |
 |------|------------|
-| Auth, sessions, login/register/home shell | Feature 1 |
+| Auth, sessions, login/register | Feature 1 |
+| Lists, dashboard, and MenuBar sign-out | Feature 2 |
