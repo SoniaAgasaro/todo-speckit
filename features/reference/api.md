@@ -1,7 +1,7 @@
 # API Reference
 
 **Base path:** `/todo/`  
-**Status:** Feature 1 authentication, Feature 2 list management, and Feature 3 todo items. Profile editing and due dates are not implemented.  
+**Status:** Features 1–4. Due dates are not implemented.  
 **Authority for new work:** feature specs in `features/` — update this file in the same PR when routes or payloads change.
 
 **Auth:** Send `Authorization: Bearer <token>` on protected routes.  
@@ -14,6 +14,7 @@
 | Register, login, logout | 1 |
 | List create, read, rename, delete | 2 |
 | Todo create, read, update, delete | 3 |
+| Profile read and update | 4 |
 
 ---
 
@@ -162,4 +163,58 @@ Todo routes use `authenticate`. The parent list must belong to the signed-in use
 | Todo id is not a positive integer | 400 | `Todo id must be a number.` |
 | Missing or unowned parent list | 404 | `List with id=<id> not found.` |
 | Missing or unowned todo | 404 | `Todo with id=<id> not found.` |
+| Missing, expired, or cleared token | 401 | `Unauthorized!` |
+
+---
+
+## Profile (Feature 4)
+
+Profile routes use `authenticate`. A user can read and update only `id = req.user.id`. Another user's id returns `404`, not `403`. `role` in the body is ignored. `password` is optional; when present and non-empty it is hashed and the previous hash is replaced. The response never includes the password hash or session token. Usernames are trimmed and stored lowercase.
+
+| Method | Path | Auth | Purpose |
+|--------|------|------|---------|
+| `GET` | `/todo/users/:id` | Yes | The signed-in user's profile |
+| `PUT` | `/todo/users/:id` | Yes | Update that same profile |
+
+**Update body:**
+
+```json
+{
+  "fName": "Jane",
+  "lName": "Doe",
+  "email": "jane@example.com",
+  "username": "jdoe",
+  "password": "newpassword123"
+}
+```
+
+Omit `password`, or send an empty string, to keep the current password.
+
+**Profile success** (`200`):
+
+```json
+{
+  "id": 42,
+  "fName": "Jane",
+  "lName": "Doe",
+  "email": "jane@example.com",
+  "username": "jdoe",
+  "role": "worker",
+  "createdAt": "2026-07-02T12:00:00.000Z",
+  "updatedAt": "2026-07-02T12:05:00.000Z"
+}
+```
+
+| Case | Status | Message |
+|------|--------|---------|
+| Password present and shorter than 8 characters | 400 | `Password must be at least 8 characters.` |
+| Missing or blank first name | 400 | `First name is required.` |
+| Missing or blank last name | 400 | `Last name is required.` |
+| Missing or blank email | 400 | `Email is required.` |
+| Invalid email format | 400 | `Enter a valid email address.` |
+| Missing or blank username | 400 | `Username is required.` |
+| Username belongs to someone else | 400 | `Username is already taken.` |
+| Email belongs to someone else | 400 | `Email is already registered.` |
+| User id is not a positive integer | 400 | `User id must be a number.` |
+| Missing or other user's profile | 404 | `User with id=<id> not found.` |
 | Missing, expired, or cleared token | 401 | `Unauthorized!` |

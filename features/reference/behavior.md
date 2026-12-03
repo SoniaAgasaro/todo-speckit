@@ -1,6 +1,6 @@
 # Behavior & Rules Reference
 
-**Status:** Feature 1, Feature 2, and Feature 3 rules.  
+**Status:** Feature 1 through Feature 4 rules.  
 These rules describe what the integrated code enforces now. They do not authorize new scope.
 
 ## Authentication
@@ -20,7 +20,7 @@ These rules describe what the integrated code enforces now. They do not authoriz
 | Wrong username and wrong password return the same `401` message: "Invalid username or password." | Login controller | Feature 1 edge cases |
 | Logout clears the session token to an empty string and removes `localStorage` key `user` | Logout controller and MenuBar | Feature 1 **US-1.4** |
 | Login and register are public. The dashboard route `home` redirects to login when no session is stored. A stored session redirects login and register to home | `router.beforeEach` | Feature 1 **US-1.3**, **US-1.5**; Feature 2 **US-2.5** |
-| `MenuBar` shows the signed-in user's name and Sign out. It is hidden on login and register | `App.vue`, `MenuBar.vue` | Feature 2 screen requirements |
+| `MenuBar` is hidden on login and register. On signed-in pages it shows a profile menu instead of a standalone Sign out button | `App.vue`, `MenuBar.vue` | Feature 2 screen requirements; Feature 4 **US-4.4** |
 
 ## Lists
 
@@ -49,3 +49,19 @@ These rules describe what the integrated code enforces now. They do not authoriz
 | Deleting a list deletes its todos | `List hasMany Todo` with `onDelete: CASCADE` | Feature 3 **FR-008**, **US-3.6** |
 | Todo responses are ordered incomplete first, then oldest first | `order: [["completed", "ASC"], ["createdAt", "ASC"]]` | Feature 3 **FR-009** |
 | Each list row has an Items action that opens that list's items dialog. Add, edit, and delete use dialogs. Completed titles are struck through. The empty text is "No todos in this list yet." | `Dashboard.vue` | Feature 3 **FR-010** |
+
+## Profile
+
+| Rule | Enforcement | Provenance |
+|------|-------------|------------|
+| Profile routes require a valid session | `authenticate` on user routes | Feature 4 **FR-001** |
+| A user can read and update only their own row | `getAccessibleUserOrNull` | Feature 4 **FR-002** |
+| Another user's profile returns `404` with `User with id=<id> not found.` | User controller | Feature 4 **FR-003** |
+| Names, email, and username are trimmed. Empty required values are rejected | User controller and Edit Profile rules | Feature 4 **FR-004** |
+| Password is optional. A new password must be at least 8 characters and is bcrypt-hashed. Omitting it keeps the current hash | User controller | Feature 4 **FR-005** |
+| Usernames are stored lowercase | `trim().toLowerCase()` before save | Feature 4 **FR-006** |
+| Profile responses never include the password hash | `toProfile` | Feature 4 **FR-007** |
+| A successful save updates `localStorage` key `user` and dispatches `user-logged-in` | Edit Profile dialog | Feature 4 **FR-008** |
+| Email validation uses shared `emailRules` | Edit Profile dialog | Feature 4 **FR-009** |
+| The profile menu shows the full name, username, and email, plus Edit Profile and Log out. The app bar has no Sign out button | `MenuBar.vue` | Feature 4 **US-4.1**, **US-4.4** |
+| List and todo behavior is unchanged | Dashboard | Feature 4 **FR-010** |

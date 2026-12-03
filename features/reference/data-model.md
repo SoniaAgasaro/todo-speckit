@@ -30,6 +30,8 @@
 
 **Sequelize:** `defaultScope` excludes `password`. Login uses `unscoped()` when comparing passwords.
 
+Profile update (`PUT /todo/users/:id`) can change `fName`, `lName`, `email`, and `username`. `password` is hashed only when a new password is sent. `role` stays read-only. No new tables or columns were added.
+
 ---
 
 ## `sessions`

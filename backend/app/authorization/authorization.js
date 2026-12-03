@@ -50,3 +50,12 @@ export const getAccessibleTodoOrNull = async (req, todoId) => {
 
   return row ?? null;
 };
+
+export const getAccessibleUserOrNull = async (req, userId) => {
+  if (Number(userId) !== Number(req.user.id)) {
+    return null;
+  }
+
+  const row = await db.user.findByPk(userId);
+  return row ?? null;
+};
